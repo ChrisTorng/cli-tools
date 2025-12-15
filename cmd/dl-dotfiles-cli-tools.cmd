@@ -3,7 +3,7 @@ chcp 65001 >nul
 setlocal
 
 set "SCRIPT_DIR=%~dp0"
-set "REPO_DIR=%SCRIPT_DIR%/../../dotfiles-cli-tools"
+set "REPO_DIR=%SCRIPT_DIR%..\..\dotfiles-cli-tools"
 set "REPO_URL=https://github.com/ChrisTorng/dotfiles-cli-tools"
 
 echo === 更新 dotfiles-cli-tools 倉儲 ===
