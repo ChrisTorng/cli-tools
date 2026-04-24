@@ -53,7 +53,7 @@ echo "World" | tee -a output.txt
 
 ### kv-splitter - Key/Value 字串切割工具
 
-從標準輸入讀取 key/value 格式的字串，進行切割和格式化輸出。支援預定義的 pattern（如 PATH、Cookies）或自訂分隔字元。
+從標準輸入讀取 key/value 格式或特定文字格式的字串，進行切割和格式化輸出。支援預定義的 pattern（如 PATH、Cookies、denewline）或自訂分隔字元。
 
 **使用範例:**
 ```powershell
@@ -62,6 +62,9 @@ echo "C:\Python313\Scripts\;C:\Python313\" | kv-splitter -p path
 
 # Cookies 格式化
 echo "_device_id=abc123; _octo=GH1.1" | kv-splitter -p cookies
+
+# 還原貼上後被重複的 CRLF 換行
+echo "line1`r`n`r`nline2" | kv-splitter -p denewline
 
 # 自訂分隔字元
 echo "name:John,age:30" | kv-splitter -i "," -k ":" -I "\n" -K " = "

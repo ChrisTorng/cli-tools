@@ -12,6 +12,7 @@
 cli-tools/
 ├── cmd/            - Windows 批次檔腳本
 │   ├── dequote.cmd      - 整合多個工具的處理流程
+│   ├── denewline.cmd    - 還原剪貼簿文字重複 CRLF 換行的快捷指令
 │   ├── kvcookies.cmd - Cookies 格式化快捷指令
 │   └── kvpath.cmd  - PATH 環境變數格式化快捷指令
 ├── ps/             - PowerShell 腳本 (待開發)
@@ -92,6 +93,10 @@ echo "C:\Python313\Scripts\;C:\Python313\" | rs/release/kv-splitter.exe -p path
 echo "_device_id=abc123; _octo=GH1.1.1471563711" | rs/release/kv-splitter.exe -p cookies
 # 輸出: key 和 value 用 tab 分隔，每組單獨一行
 
+# 還原被重複的 CRLF 換行
+echo "line1`r`n`r`nline2" | rs/release/kv-splitter.exe -p denewline
+# 輸出: line1 和 line2 各自一行；原文中的空行會保留
+
 # 自訂分隔字元
 echo "name:John,age:30" | rs/release/kv-splitter.exe -i "," -k ":" -I "\n" -K " = "
 # 輸出: name = John
@@ -99,7 +104,7 @@ echo "name:John,age:30" | rs/release/kv-splitter.exe -i "," -k ":" -I "\n" -K " 
 ```
 
 **功能特色:**
-- 支援預定義 pattern (`path`, `cookies`)
+- 支援預定義 pattern (`path`, `cookies`, `denewline`)
 - 自訂項目分隔字元和 key/value 分隔字元
 - 自訂輸出格式的替代字元
 - 可擴充的 pattern 系統
@@ -107,6 +112,7 @@ echo "name:John,age:30" | rs/release/kv-splitter.exe -i "," -k ":" -I "\n" -K " 
 **實用批次檔:**
 - `cmd/kvpath.cmd` - 快速格式化剪貼簿中的 PATH 環境變數
 - `cmd/kvcookies.cmd` - 快速格式化剪貼簿中的 Cookies
+- `cmd/denewline.cmd` - 快速還原剪貼簿文字中被重複的 CRLF 換行序列
 
 詳細說明請參考 [rs/kv-splitter/README.md](rs/kv-splitter/README.md)
 
@@ -169,6 +175,35 @@ pasta
 ```
 name	value
 name2	value2
+```
+
+#### denewline.cmd - 還原重複 CRLF 換行
+
+將剪貼簿中被重複的 CRLF 換行序列還原，並複製回剪貼簿。它只做 `\r\n\r\n` 到 `\r\n` 的替換，所以原文中本來就有的空行會保留。
+
+```batch
+pasta | kv-splitter -p denewline | cpy
+pasta
+```
+
+**使用情境:**
+複製貼上後原本逐行文字變成每行中間多一個換行時，可將：
+```
+多行
+
+測試
+
+
+
+再測
+```
+
+格式化為：
+```
+多行
+測試
+
+再測
 ```
 
 ## 開發指南

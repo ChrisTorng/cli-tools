@@ -5,7 +5,7 @@ use std::io::{self, Read};
 #[command(name = "kv-splitter")]
 #[command(about = "切割並格式化 key/value 字串", long_about = None)]
 struct Args {
-    /// 使用預定義的 pattern (path, cookies)
+    /// 使用預定義的 pattern (path, cookies, denewline)
     #[arg(short, long)]
     pattern: Option<String>,
 
@@ -31,6 +31,8 @@ struct SplitConfig {
     kv_separator: Option<String>,
     item_replacement: String,
     kv_replacement: String,
+    trim_items: bool,
+    drop_blank_items: bool,
 }
 
 impl SplitConfig {
@@ -46,13 +48,25 @@ impl SplitConfig {
                     kv_separator: None,
                     item_replacement: "\n".to_string(),
                     kv_replacement: "\t".to_string(),
+                    trim_items: true,
+                    drop_blank_items: true,
                 })
-            },
+            }
             "cookies" => Some(Self {
                 item_separator: ";".to_string(),
                 kv_separator: Some("=".to_string()),
                 item_replacement: "\n".to_string(),
                 kv_replacement: "\t".to_string(),
+                trim_items: true,
+                drop_blank_items: true,
+            }),
+            "denewline" => Some(Self {
+                item_separator: "\r\n\r\n".to_string(),
+                kv_separator: None,
+                item_replacement: "\r\n".to_string(),
+                kv_replacement: "\t".to_string(),
+                trim_items: false,
+                drop_blank_items: false,
             }),
             _ => None,
         }
@@ -64,6 +78,8 @@ impl SplitConfig {
             kv_separator: args.kv_separator.clone(),
             item_replacement: unescape(&args.item_replacement),
             kv_replacement: unescape(&args.kv_replacement),
+            trim_items: true,
+            drop_blank_items: true,
         }
     }
 }
@@ -78,8 +94,8 @@ fn unescape(s: &str) -> String {
 fn process_input(input: &str, config: &SplitConfig) -> String {
     let items: Vec<&str> = input
         .split(&config.item_separator)
-        .map(|s| s.trim())
-        .filter(|s| !s.is_empty())
+        .map(|s| if config.trim_items { s.trim() } else { s })
+        .filter(|s| !config.drop_blank_items || !s.trim().is_empty())
         .collect();
 
     let processed_items: Vec<String> = items
@@ -89,12 +105,7 @@ fn process_input(input: &str, config: &SplitConfig) -> String {
                 if let Some(pos) = item.find(kv_sep.as_str()) {
                     let (key, value) = item.split_at(pos);
                     let value = &value[kv_sep.len()..];
-                    return format!(
-                        "{}{}{}",
-                        key.trim(),
-                        config.kv_replacement,
-                        value.trim()
-                    );
+                    return format!("{}{}{}", key.trim(), config.kv_replacement, value.trim());
                 }
             }
             item.to_string()
@@ -150,8 +161,10 @@ mod tests {
     #[test]
     fn test_cookies_pattern() {
         let config = SplitConfig::from_pattern("cookies").unwrap();
-        let input = "_device_id=abc123; _octo=GH1.1.1471563711.1750766196; saved_user_sessions=123abc";
-        let expected = "_device_id\tabc123\n_octo\tGH1.1.1471563711.1750766196\nsaved_user_sessions\t123abc";
+        let input =
+            "_device_id=abc123; _octo=GH1.1.1471563711.1750766196; saved_user_sessions=123abc";
+        let expected =
+            "_device_id\tabc123\n_octo\tGH1.1.1471563711.1750766196\nsaved_user_sessions\t123abc";
         assert_eq!(process_input(input, &config), expected);
     }
 
@@ -162,9 +175,35 @@ mod tests {
             kv_separator: Some(":".to_string()),
             item_replacement: "\n".to_string(),
             kv_replacement: " = ".to_string(),
+            trim_items: true,
+            drop_blank_items: true,
         };
         let input = "name:John, age:30, city:Taipei";
         let expected = "name = John\nage = 30\ncity = Taipei";
+        assert_eq!(process_input(input, &config), expected);
+    }
+
+    #[test]
+    fn test_denewline_pattern_crlf_blank_lines() {
+        let config = SplitConfig::from_pattern("denewline").unwrap();
+        let input = "多行\r\n\r\n測試\r\n\r\n再測";
+        let expected = "多行\r\n測試\r\n再測";
+        assert_eq!(process_input(input, &config), expected);
+    }
+
+    #[test]
+    fn test_denewline_pattern_preserves_line_spaces() {
+        let config = SplitConfig::from_pattern("denewline").unwrap();
+        let input = "  多行  \r\n\r\n\t測試";
+        let expected = "  多行  \r\n\t測試";
+        assert_eq!(process_input(input, &config), expected);
+    }
+
+    #[test]
+    fn test_denewline_pattern_preserves_original_blank_lines() {
+        let config = SplitConfig::from_pattern("denewline").unwrap();
+        let input = "單行\r\n\r\n下面有一空行\r\n\r\n\r\n\r\n再測";
+        let expected = "單行\r\n下面有一空行\r\n\r\n再測";
         assert_eq!(process_input(input, &config), expected);
     }
 }
