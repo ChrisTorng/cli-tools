@@ -1,5 +1,9 @@
 # cli-tools
 
+![Project preview](docs/project-preview.webp)
+
+Actual terminal commands with non-private sample strings.
+
 Small text-processing and clipboard tools for the command line.
 
 | Tool | Purpose |
